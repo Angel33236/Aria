@@ -1,0 +1,7 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { PublicProfiles } from "@/components/PublicProfiles";
+import { PublicCreations } from "@/components/PublicCreations";
+
+export default function AboutPage() { return <main className="about-page"><section className="about-hero"><span className="eyebrow">La historia detrás de ARIA</span><h1>Hecho con calma,<br /><em>hecho con alma.</em></h1><p>ARIA nace de la ilusión por crear cosas bonitas con las manos y compartirlas contigo.</p></section><section className="about-story"><div className="about-image"><Image src="/img/fundas.jpeg" alt="Creaciones textiles de ARIA" fill sizes="(max-width: 700px) 100vw, 45vw" /></div><div><span className="eyebrow">Nuestra manera de hacer</span><h2>Una puntada<br /><em>a la vez.</em></h2><p>Elegimos las telas, pensamos cada combinación y cosemos cada pieza cuidando los pequeños detalles. No queremos hacer más, sino hacer mejor: accesorios que te acompañen y se sientan tuyos.</p><Link className="text-link" href="/productos">Conoce nuestras creaciones <ArrowRight size={15} /></Link></div></section><section className="makers"><span className="eyebrow">Las personas detrás de la marca</span><h2>Conoce a las creadoras</h2><PublicProfiles /></section><section className="makers"><span className="eyebrow">Piezas hechas en el taller</span><h2>Creaciones recientes</h2><PublicCreations /></section></main>; }
