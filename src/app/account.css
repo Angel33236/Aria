@@ -1,0 +1,93 @@
+.profile-editor {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.account-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 auto 22px;
+  max-width: 1100px;
+}
+
+.account-intro h1 {
+  margin: 12px 0 0;
+  font: 500 clamp(42px, 6vw, 64px)/1 var(--serif);
+}
+
+.account-intro p {
+  max-width: 340px;
+  margin: 0 0 4px;
+  color: #806a71;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.account-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 1100px;
+  margin: 0 auto 24px;
+  padding: 10px;
+  border: 1px solid rgba(62, 45, 51, .08);
+  border-radius: 14px;
+  background: rgba(255, 250, 247, .82);
+}
+
+.account-navigation a {
+  padding: 10px 14px;
+  border-radius: 999px;
+  color: #806a71;
+  font-size: 11px;
+  transition: background .2s, color .2s;
+}
+
+.account-navigation a:hover,
+.account-navigation a:focus-visible {
+  background: #f1e4eb;
+  color: var(--ink);
+}
+
+#datos-personales,
+#seguridad-cuenta,
+#direcciones,
+#mis-pedidos {
+  scroll-margin-top: 110px;
+}
+
+.header-auth-error {
+  max-width: 210px;
+  color: #a44d43;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+@media (max-width: 800px) {
+  .account-intro {
+    display: block;
+  }
+
+  .account-intro p {
+    margin-top: 14px;
+  }
+
+  .account-navigation {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-right: -6vw;
+    padding: 8px 6vw 8px 8px;
+    border-radius: 0;
+  }
+
+  .account-navigation a {
+    flex: none;
+  }
+
+  .header-auth-error {
+    display: none;
+  }
+}
