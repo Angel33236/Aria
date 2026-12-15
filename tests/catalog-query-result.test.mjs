@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { unwrapSupabaseResult } from "../src/lib/supabase/query-result.ts";
-import { renderOrderEmail, sendOrderEmail } from "../src/lib/orders/email.ts";
+import { renderOrderEmail, sendOrderEmail, sendWelcomeEmail } from "../src/lib/orders/email.ts";
 
 test("an empty Supabase result remains an empty catalog", () => {
   assert.deepEqual(unwrapSupabaseResult("products", { data: [], error: null }), []);
@@ -80,6 +80,38 @@ test("Brevo provider errors are returned explicitly", async () => {
 
     const result = await sendOrderEmail({ to: "customer@example.invalid", subject: "Test", html: "<p>Test</p>" });
     assert.deepEqual(result, { ok: false, error: "Invalid sender" });
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
+test("welcome email uses Brevo and escapes the registered name", async () => {
+  const keys = ["BREVO_API_KEY", "BREVO_SENDER_EMAIL", "BREVO_SENDER_NAME", "NEXT_PUBLIC_SITE_URL"];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  const originalFetch = globalThis.fetch;
+  let requestOptions;
+  try {
+    process.env.BREVO_API_KEY = "test-api-key";
+    process.env.BREVO_SENDER_EMAIL = "sender@example.invalid";
+    process.env.BREVO_SENDER_NAME = "ARIA test";
+    process.env.NEXT_PUBLIC_SITE_URL = "https://aria.example";
+    globalThis.fetch = async (_url, options) => {
+      requestOptions = options;
+      return new Response(JSON.stringify({ messageId: "welcome-message-id" }), { status: 201 });
+    };
+
+    const result = await sendWelcomeEmail("customer@example.invalid", "<script>Clienta</script>");
+    const payload = JSON.parse(requestOptions.body);
+
+    assert.deepEqual(result, { ok: true, messageId: "welcome-message-id" });
+    assert.deepEqual(payload.to, [{ email: "customer@example.invalid" }]);
+    assert.equal(payload.sender.email, "sender@example.invalid");
+    assert.match(payload.htmlContent, /&lt;script&gt;Clienta&lt;\/script&gt;/);
+    assert.doesNotMatch(payload.htmlContent, /<script>/);
   } finally {
     globalThis.fetch = originalFetch;
     for (const key of keys) {

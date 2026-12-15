@@ -23,27 +23,6 @@ export function AuthForm({ mode, nextPath = "/mi-cuenta" }: { mode: AuthMode; ne
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const [pendingEmail, setPendingEmail] = useState("");
-
-  const resendConfirmation = async () => {
-    if (!pendingEmail || submitting) return;
-    setSubmitting(true);
-    try {
-      const next = getSafeNextPath(nextPath, window.location.origin);
-      const { error } = await createClient().auth.resend({
-        type: "signup",
-        email: pendingEmail,
-        options: { emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(next) },
-      });
-      setMessage(error ? authErrorMessage(error, "No se pudo reenviar la confirmación.")
-        : "Si tu cuenta está pendiente de confirmar, revisa la bandeja de entrada y el correo no deseado. Abre el enlace en este navegador.");
-    } catch (error) {
-      setMessage(authErrorMessage(error, "No se pudo solicitar la confirmación."));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitting) return;
@@ -71,27 +50,39 @@ export function AuthForm({ mode, nextPath = "/mi-cuenta" }: { mode: AuthMode; ne
     try {
       const supabase = createClient();
       const destinationPath = getSafeNextPath(nextPath, window.location.origin);
-      const result = isRegister
-        ? await supabase.auth.signUp({
-            email: normalizedEmail,
-            password,
-            options: {
-              data: { display_name: name.trim() },
-              emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destinationPath)}`,
-            },
-          })
-        : await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+      if (isRegister) {
+        const { data, error } = await supabase.auth.signUp({
+          email: normalizedEmail,
+          password,
+          options: { data: { display_name: name.trim() } },
+        });
+        if (error) {
+          setMessage(authErrorMessage(error, "No se pudo crear la cuenta."));
+          return;
+        }
 
-      if (result.error) {
-        if (result.error.code === "email_not_confirmed") setPendingEmail(normalizedEmail);
-        setMessage(authErrorMessage(result.error, isRegister ? "No se pudo crear la cuenta." : "No se pudo iniciar sesión."));
-        return;
-      }
-
-      if (isRegister && !result.data.session) {
-        setPendingEmail(normalizedEmail);
-        setMessage("Solicitud recibida. Revisa tu correo para confirmar la dirección; si ya tienes una cuenta, inicia sesión o recupera la contraseña.");
-        return;
+        if (data.session) {
+          void fetch("/api/auth/welcome-email", {
+            method: "POST",
+            keepalive: true,
+          }).then((response) => {
+            if (!response.ok) console.error("No se pudo solicitar el correo de bienvenida de ARIA.");
+          }).catch((error: unknown) => {
+            console.error("No se pudo solicitar el correo de bienvenida de ARIA.", error);
+          });
+        } else {
+          const login = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+          if (login.error || !login.data.session) {
+            setMessage("La cuenta se creó, pero no se pudo iniciar sesión automáticamente. Comprueba que la confirmación de correo está desactivada en Supabase e inténtalo de nuevo.");
+            return;
+          }
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+        if (error) {
+          setMessage(authErrorMessage(error, "No se pudo iniciar sesión."));
+          return;
+        }
       }
 
       window.location.assign(destinationPath);
@@ -120,7 +111,7 @@ export function AuthForm({ mode, nextPath = "/mi-cuenta" }: { mode: AuthMode; ne
         Correo electrónico
         <input
           value={email}
-          onChange={(event) => { setEmail(event.target.value); setPendingEmail(""); }}
+          onChange={(event) => setEmail(event.target.value)}
           type="email"
           autoComplete="email"
           placeholder="tu@correo.com"
@@ -155,7 +146,6 @@ export function AuthForm({ mode, nextPath = "/mi-cuenta" }: { mode: AuthMode; ne
       </button>
       {!isRegister && <Link className="forgot-link" href={`/recuperar-contrasena?next=${encodeURIComponent(nextPath)}`}>¿Has olvidado tu contraseña?</Link>}
       {message && <p className="auth-message" role="status" aria-live="polite">{message}</p>}
-      {pendingEmail && <button className="button button-outline" disabled={submitting} type="button" onClick={resendConfirmation}>Reenviar confirmación</button>}
       <div className="auth-switch">
         {isRegister
           ? <>¿Ya tienes cuenta? <Link href={`/iniciar-sesion?next=${encodeURIComponent(nextPath)}`}>Inicia sesión</Link></>

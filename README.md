@@ -45,7 +45,7 @@ Abrir [http://localhost:3000](http://localhost:3000). El servidor de desarrollo 
    - [`20261214195704_0006_authenticated_storefront.sql`](./supabase/migrations/20261214195704_0006_authenticated_storefront.sql)
    - [`20261215105319_product_options_promotions.sql`](./supabase/migrations/20261215105319_product_options_promotions.sql)
    - [`20261215123000_aria_inventory_product_admin.sql`](./supabase/migrations/20261215123000_aria_inventory_product_admin.sql)
-4. En Authentication, habilita el proveedor Email. La configuración actual exige confirmar el correo; por ello, el registro avisa que revises el email y no inicia sesión automáticamente antes de la confirmación.
+4. En Authentication, habilita el proveedor Email. Para registrar e iniciar sesión sin enlaces de confirmación, desactiva `Confirm email` en el Dashboard de Supabase. El correo de bienvenida se envía por la API de Brevo después de que Supabase devuelva una sesión.
 5. Añade a las URL de redirección permitidas de Supabase `http://localhost:3000/auth/callback` y `http://localhost:3000/restablecer-contrasena`. En producción, añade las mismas rutas con el dominio HTTPS real y configura ese dominio como `Site URL`.
 6. Para habilitar el panel, registra primero la cuenta en Auth, copia su UUID y asígnala explícitamente desde SQL Editor:
 
@@ -53,7 +53,9 @@ Abrir [http://localhost:3000](http://localhost:3000). El servidor de desarrollo 
    insert into public.admin_users (user_id)
    values ('UUID_DE_AUTH_USERS');
    ```
-7. Para notificaciones, configura en el entorno del servidor `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME` y `NEXT_PUBLIC_SITE_URL`. La dirección de ARIA que recibe los avisos se toma de `business_settings.contact_email`. No añadas la clave de Brevo a variables `NEXT_PUBLIC_*`.
+7. Para correos de bienvenida y notificaciones, configura en el entorno del servidor `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME` y `NEXT_PUBLIC_SITE_URL`. La dirección de ARIA que recibe los avisos se toma de `business_settings.contact_email`. No añadas la clave de Brevo a variables `NEXT_PUBLIC_*`.
+
+El correo de bienvenida y los avisos de pedido se envían mediante Brevo; no dependen del SMTP de Supabase Auth. La recuperación de contraseña continúa utilizando el correo de Supabase Auth.
 
 Si falta la configuración de correo o Brevo rechaza un mensaje, la solicitud permanece guardada y el error queda en el historial del pedido para que una administradora pueda reintentar el aviso. Los reintentos están limitados a cinco por aviso.
 
@@ -84,9 +86,9 @@ En Administración → Pedidos → Nuevo pedido se pueden registrar solicitudes 
 Antes de publicar, completar ARIA_LEGAL_NAME y ARIA_LEGAL_ADDRESS del titular y revisar los destinatarios, las transferencias y los plazos aplicables. El compromiso de respuesta es inferior a 24 horas.
 
 - En Vercel, configurar las variables del ejemplo en el entorno correspondiente. NEXT_PUBLIC_SITE_URL debe ser el origen HTTPS real. No subir .env.local ni credenciales de PostgreSQL.
-- En Supabase Auth configurar Site URL y las redirecciones permitidas para /auth/callback y /restablecer-contrasena, incluidos los parámetros de retorno. Conservar los destinos locales solo para desarrollo. Activar SMTP personalizado con credenciales SMTP del remitente verificado. La clave API de Brevo no sustituye la clave SMTP.
+- En Supabase Auth configurar Site URL y las redirecciones permitidas para /restablecer-contrasena. Conservar los destinos locales solo para desarrollo. La recuperación de contraseña continúa dependiendo del proveedor de correo configurado en Supabase Auth; el registro y las notificaciones de pedido usan Brevo.
 - Los pedidos se envían mediante la API de Brevo. Comprobar el remitente, el correo en Configuración del negocio y la IP saliente del servidor. Autorizar solo IP reconocidas. Si se usa lista de IP fijas, configurar una salida estable en el alojamiento.
-- Comprobar la entrega de registro, recuperación y pedido con direcciones de prueba. En Correos, revisar los avisos pendientes o fallidos antes de reintentar. La aceptación del proveedor no confirma la recepción en el buzón.
+- Comprobar la entrega de bienvenida, recuperación y pedido con direcciones de prueba. En Correos, revisar los avisos pendientes o fallidos antes de reintentar. La aceptación del proveedor no confirma la recepción en el buzón.
 
 ## Eliminar un pedido
 

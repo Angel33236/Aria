@@ -46,7 +46,7 @@ export type OrderEmailContent = {
   trackingUrl?: string;
 };
 
-export async function sendOrderEmail(input: {
+async function sendBrevoEmail(input: {
   to: string;
   subject: string;
   html: string;
@@ -110,6 +110,29 @@ export async function sendOrderEmail(input: {
     };
   }
   return { ok: true, messageId: responseBody.messageId };
+}
+
+export function sendOrderEmail(input: {
+  to: string;
+  subject: string;
+  html: string;
+  replyTo?: string;
+}): Promise<OrderEmailResult> {
+  return sendBrevoEmail(input);
+}
+
+export function sendWelcomeEmail(toEmail: string, userName: string): Promise<OrderEmailResult> {
+  const name = escapeEmailHtml(userName.trim() || "amiga de ARIA");
+  const siteUrl = safeHttpsUrl(process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
+  const siteLink = siteUrl
+    ? `<p><a href="${escapeEmailHtml(siteUrl)}" style="display:inline-block;background:#49363d;color:#fff;padding:12px 18px;text-decoration:none">Visitar ARIA</a></p>`
+    : "";
+
+  return sendBrevoEmail({
+    to: toEmail,
+    subject: "¡Te damos la bienvenida a ARIA!",
+    html: `<div style="max-width:620px;margin:0 auto;padding:32px 24px;color:#49363d;font-family:Arial,sans-serif;background:#fffaf8"><div style="background:#f8dce5;padding:20px;margin:-32px -24px 28px"><p style="font-family:Georgia,serif;font-size:28px;font-style:italic;margin:12px 0 6px">Aria</p><p style="color:#806a71;font-size:11px;letter-spacing:2px;margin:0">COSTURA ARTESANAL</p></div><h1 style="font-family:Georgia,serif;font-weight:500">¡Bienvenida a ARIA!</h1><p>Hola, ${name}:</p><p>Gracias por crear tu cuenta y formar parte de ARIA. Nos hace mucha ilusión tenerte aquí y esperamos que encuentres una pieza especial para ti.</p>${siteLink}<p style="color:#806a71;font-size:12px;line-height:1.7">Con cariño,<br>El equipo de ARIA</p></div>`,
+  });
 }
 
 export function escapeEmailHtml(value: string): string {

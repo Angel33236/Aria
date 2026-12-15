@@ -25,7 +25,7 @@ export function authErrorMessage(error: unknown, fallback: string) {
     return "El correo o la contraseña no coinciden.";
   }
   if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
-    return "Confirma tu correo electrónico desde el enlace que te enviamos antes de iniciar sesión.";
+    return "No se pudo iniciar sesión. Comprueba que la confirmación de correo está desactivada en Supabase.";
   }
   if (code === "user_already_exists" || code === "email_exists" || message.includes("user already registered")) {
     return "Ya existe una cuenta con ese correo. Inicia sesión o solicita recuperar la contraseña.";
